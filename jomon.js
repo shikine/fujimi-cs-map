@@ -7,9 +7,9 @@
   const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
   const blank = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
   const P = Object.fromEntries(J.periods.map(p => [p.id, p]));
-  const ALL = {id: 'all', name: 'すべての時期', years: '約7,000〜3,300年前', colour: '#2b241c',
-    sub: '前期から後期まで、時期ごとの集落を重ねて表示します。町内の縄文遺跡は162か所あり、この地図はそのうち報告書や町の分布図で時期・内容が分かる遺跡と、『富士見町史』の中期の主な遺跡を載せています。', refs: ['plan2024']};
-  const ORDER = ['early', 'midA', 'midB', 'late', 'all'];
+  const ALL = {id: 'all', name: 'すべての時期', years: '約7,000〜2,800年前', colour: '#2b241c',
+    sub: '前期から晩期まで、時期ごとの集落を重ねて表示します。町内の縄文遺跡は162か所あり、この地図はそのうち報告書や町の分布図で時期・内容が分かる遺跡と、『富士見町史』の中期の主な遺跡を載せています。', refs: ['plan2024']};
+  const ORDER = ['early', 'midA', 'midB', 'late', 'final', 'all'];
   const cites = keys => keys.map(k => J.refs[k] && link(J.refs[k].url, J.refs[k].short)).filter(Boolean).join('・');
   const narrow = matchMedia('(max-width:820px)');
 
@@ -171,7 +171,7 @@
     renderMachi(pid);
     document.querySelectorAll('#periods button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.id === pid)));
     el('p-name').textContent = per.name;
-    el('p-years').textContent = per.years + (pid === 'early' || pid === 'late' ? '（目安）' : '');
+    el('p-years').textContent = per.years + (['early', 'late', 'final'].includes(pid) ? '（目安）' : '');
     el('p-sub').innerHTML = `${per.sub} <small>（${cites(per.refs)}）</small>`;
     el('p-stats').innerHTML = `<div><b>${n}</b><span>報告書・町の分布図の集落・遺跡</span></div><div><b>${hasHouses ? h + '軒' : '―'}</b><span>報告書に数がある住居（調べた範囲のみ）</span></div>` +
       (machiOn() ? `<div><b>+${MACHI.sites.length}</b><span>町史の中期の遺跡（黒い印）</span></div>` : '');
@@ -246,9 +246,9 @@
   function stop() { if (timer) clearInterval(timer); timer = 0; el('play').textContent = '▶'; el('play').setAttribute('aria-label', '時期を順に再生'); }
   el('play').onclick = () => {
     if (timer) { stop(); return; }
-    const seq = ['early', 'midA', 'midB', 'late'];
+    const seq = ['early', 'midA', 'midB', 'late', 'final'];
     let i = Math.max(0, seq.indexOf(current));
-    if (current === 'late' || current === 'all') i = -1;
+    if (current === 'final' || current === 'all') i = -1;
     const next = () => { i = (i + 1) % seq.length; select(seq[i]); if (i === seq.length - 1) stop(); };
     next();
     timer = setInterval(next, 3200);
@@ -263,12 +263,14 @@
   el('about').innerHTML = `
     <h3>集落の範囲（色の面）</h3>
     <p>${link(J.refs.plan2024.url, '富士見町（2024）新井戸尻考古館基本計画')}に載っている「井戸尻遺跡群」の時期別分布図（緑＝前期、桃＝中期前葉〜中葉、橙＝中期後葉、青＝後期）を、国土地理院の地形図と道路・線路・等高線の重なりで位置合わせし、色ごとに抜き出して描き直しました。報告書抄録の代表点との差は、多くの遺跡で50〜200mです。図の凡例にない薄赤の範囲（5か所）は「時期不明」として、「すべての時期」だけに表示しています。井戸尻遺跡群の外側（広原・蛇込・御射山中・坪平）は、報告書抄録の代表点だけを示しています。</p>
+    <h3>晩期（紫）</h3>
+    <p>町の分布図には晩期の色がないので、晩期は面を描かず、発掘調査報告書に晩期の遺構や遺物が書かれた遺跡を点で示しています（中尾・机原三本松・唐渡宮・居平・曽利・大花・坂平・山沢上）。中尾の住居3軒は机原三本松の報告書、中尾・山沢上の時期は報告書に載っている町の遺跡台帳によります。土器片だけ、または後期〜晩期と幅のあるもの（曽利・坂平）は点線の円です。</p>
     <h3>町史の中期の遺跡（黒い印）</h3>
     <p>${link(J.refs.machishi.url, '富士見町（2024）新井戸尻考古館基本計画')}のp.4に再掲されている『富士見町史』上巻の「${MACHI.figure}」から、印（●重要遺跡・○）と遺跡名を読み取り、図の標高点や報告書で位置の分かる遺跡など8点で国土地理院の地図に位置合わせしました（合わせた点のずれは30〜130m）。${MACHI.total}か所のうち${MACHI.matched}か所は報告書や町の分布図の遺跡と同じなので、その遺跡の説明に「町史●／○」と書き添えました。御所平・札沢は、報告書抄録の代表点が町史の図の位置から400m余り離れていたため、図の位置に置いています。</p>
     <h3>円と住居の数</h3>
     <p>円の大きさは、発掘調査報告書や抄録に書かれた竪穴住居の数です。調査した範囲で見つかった数で、集落にあった住居の総数ではありません。数の書かれていない遺跡は小さな円です。</p>
     <h3>年代</h3>
-    <p>中期は町の土器編年表（中期＝約5,500〜4,500年前。九兵衛尾根式→狢沢式→新道式→藤内式→井戸尻式→曽利式）によります。前期・後期の年代は一般的な目安です。</p>
+    <p>中期は町の土器編年表（中期＝約5,500〜4,500年前。九兵衛尾根式→狢沢式→新道式→藤内式→井戸尻式→曽利式）によります。前期・後期・晩期の年代は一般的な目安です。</p>
     <h3>八ヶ岳山麓の集落の特徴</h3>
     <p>曽利遺跡の総括報告書（${cites(['sori2025'])}）は、八ヶ岳西南麓の集落の特徴を次のようにまとめています。</p>
     <ol><li>一つの尾根の上で場所を変えながら、時期の違う集落が次々に営まれる。</li>
