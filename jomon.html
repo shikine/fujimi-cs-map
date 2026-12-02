@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>縄文の富士見</title>
+<meta name="description" content="発掘調査報告書と町の遺跡分布図をもとに、富士見町の縄文集落を時期ごとに地図で見る">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="stylesheet" href="assets/leaflet.css">
+<link rel="stylesheet" href="jomon.css">
+</head>
+<body>
+<header class="j-head">
+  <a class="j-back" href="index.html" aria-label="地形の地図へ戻る">← 地図</a>
+  <div class="j-title"><h1>縄文の富士見</h1><p>発掘調査でたどる集落の移り変わり</p></div>
+</header>
+<main class="j-main">
+  <div id="map" aria-label="縄文時代の集落の地図"></div>
+  <section class="j-panel" id="panel" aria-label="時期と集落">
+    <div class="j-grip" aria-hidden="true"></div>
+    <nav class="j-periods" id="periods" aria-label="時期を選ぶ"></nav>
+    <div class="j-period-head">
+      <div><h2 id="p-name"></h2><span id="p-years"></span></div>
+      <button type="button" id="play" class="j-play" aria-label="時期を順に再生">▶</button>
+    </div>
+    <p class="j-sub" id="p-sub"></p>
+    <div class="j-stats" id="p-stats"></div>
+    <div class="j-legend-inline" id="legend-inline"></div>
+    <ul class="j-sites" id="p-sites"></ul>
+    <details class="j-about">
+      <summary>この地図の作り方と出典</summary>
+      <div id="about"></div>
+    </details>
+  </section>
+</main>
+<script src="assets/leaflet.js"></script>
+<script src="lidar-tiles.js"></script>
+<script src="jomon-data.js"></script>
+<script src="jomon.js"></script>
+</body>
+</html>
