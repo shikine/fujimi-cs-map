@@ -8,7 +8,7 @@
   const blank = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
   const P = Object.fromEntries(J.periods.map(p => [p.id, p]));
   const ALL = {id: 'all', name: 'すべての時期', years: '約7,000〜3,300年前', colour: '#2b241c',
-    sub: '前期から後期まで、時期ごとの集落を重ねて表示します。町内の縄文遺跡は162か所あり、この地図はそのうち報告書や町の分布図で時期・内容が分かる遺跡を載せています。', refs: ['plan2024']};
+    sub: '前期から後期まで、時期ごとの集落を重ねて表示します。町内の縄文遺跡は162か所あり、この地図はそのうち報告書や町の分布図で時期・内容が分かる遺跡と、『富士見町史』の中期の主な遺跡を載せています。', refs: ['plan2024']};
   const ORDER = ['early', 'midA', 'midB', 'late', 'all'];
   const cites = keys => keys.map(k => J.refs[k] && link(J.refs[k].url, J.refs[k].short)).filter(Boolean).join('・');
   const narrow = matchMedia('(max-width:820px)');
@@ -38,7 +38,8 @@
   new Base().addTo(map);
 
   const legendHtml = J.periods.map(p => `<span><i style="background:${p.colour}"></i>${p.name}</span>`).join('') +
-    `<span><i class="ring" style="border:2px solid #555"></i>円の大きさ＝報告書の住居数</span><span><i style="background:#8f8a86"></i>時期不明の範囲（すべてのみ）</span>`;
+    `<span><i class="ring" style="border:2px solid #555"></i>円の大きさ＝報告書の住居数</span><span><i style="background:#8f8a86"></i>時期不明の範囲（すべてのみ）</span>` +
+    `<span><i class="ring machi-dot"></i><i class="ring machi-ring"></i>町史の中期の遺跡（●重要）</span>`;
   const Legend = L.Control.extend({options: {position: 'bottomleft'}, onAdd() {
     const box = L.DomUtil.create('div', 'j-legend j-legend-map');
     box.innerHTML = legendHtml;
@@ -70,8 +71,10 @@
       const e = s.periods[id];
       return `<p><span class="tag" style="background:${P[id].colour}">${P[id].name}</span>${e.houses ? `<b>住居${e.houses}軒</b> ` : ''}${e.note}</p>`;
     }).join('');
-    return `<div class="j-pop"><h3>${s.name}<small>${s.kana || ''}</small></h3>${rows}${s.totalNote ? `<p>${s.totalNote}</p>` : ''}
-      <p class="src">位置：${s.pos === 'plan' ? '町の分布図の範囲の中心' : '報告書抄録の代表点'}／出典：${cites(s.refs)}</p></div>`;
+    const machi = s.machishi ? `<p class="machi">『富士見町史』の中期の主な遺跡に${s.machishi === 'dot' ? '<b>●重要遺跡</b>' : '○'}として載る（${cites(['machishi'])}）。</p>` : '';
+    const where = {plan: '町の分布図の範囲の中心', report: '報告書抄録の代表点', machishi: '町史の分布図の印'}[s.pos];
+    return `<div class="j-pop"><h3>${s.name}<small>${s.kana || ''}</small></h3>${rows}${s.totalNote ? `<p>${s.totalNote}</p>` : ''}${machi}
+      <p class="src">位置：${where}${s.posNote ? '。' + s.posNote : ''}／出典：${cites(s.refs)}</p></div>`;
   };
   const markers = J.sites.map(s => {
     const m = L.circleMarker([s.lat, s.lon], {radius: 5, weight: 2, color: '#fff', fillOpacity: .95});
@@ -98,6 +101,33 @@
     if (map.getZoom() >= HOUSE_ZOOM) homes.addTo(map); else map.removeLayer(homes);
   }
   map.on('zoomend', showHouses);
+
+  // Middle Jomon sites of the town history (『富士見町史』) that are not on the page from the reports:
+  // ● important / ○ other, shown in the Middle Jomon views and "all" (the map has no finer periods).
+  const MACHI = J.machishi;
+  const machiName = s => s.name + (s.uncertain ? '？' : '');
+  const machiPopup = s => `<div class="j-pop"><h3>${machiName(s)}<small>${s.mark === 'dot' ? '●重要遺跡' : '○'}</small></h3>
+      <p><span class="tag" style="background:#4a3426">中期</span>『富士見町史』の「${MACHI.figure}」に載る遺跡。中期の中のどの時期かは、この図からは分からない。</p>
+      ${s.note ? `<p>${s.note}</p>` : ''}${s.uncertain ? '<p>名前は図の小さな文字から読んだもので、読み違いがあるかもしれない。</p>' : ''}
+      <p class="src">位置：町史の分布図の印（縮尺が小さく、100m程度ずれることがある）／出典：${cites(s.refs)}</p></div>`;
+  const machiMarkers = MACHI.sites.map(s => {
+    const dot = s.mark === 'dot';
+    const m = L.circleMarker([s.lat, s.lon], {radius: dot ? 5 : 4, weight: dot ? 1.5 : 2, color: dot ? '#fff' : '#4a3426',
+      fillColor: dot ? '#4a3426' : '#fff', fillOpacity: 1});
+    m.bindPopup(machiPopup(s), {maxWidth: 320, autoPanPaddingBottomRight: narrow.matches ? [10, 260] : [10, 10]});
+    m.bindTooltip(machiName(s), {permanent: true, direction: 'right', offset: [5, 0], className: 'j-label j-label-machi'});
+    m.site = s;
+    return m;
+  });
+  const machi = L.featureGroup(machiMarkers);
+  let machiWanted = true;
+  const machiOn = () => machiWanted && ['midA', 'midB', 'all'].includes(current);
+  function showMachi() {
+    if (machiOn()) { machi.addTo(map); markers.forEach(m => m.active && m.bringToFront()); } else map.removeLayer(machi);
+    const on = map.getZoom() >= 15;
+    machiMarkers.forEach(m => { const t = m.getTooltip(); if (t) t.setOpacity(on ? 1 : 0); });
+  }
+  map.on('zoomend', showMachi);
 
   let current = 'midA', timer = 0;
   function showLabels() {
@@ -137,11 +167,14 @@
       if (on) c.bringToFront();
     });
     renderSori(pid);
+    showMachi();
+    renderMachi(pid);
     document.querySelectorAll('#periods button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.id === pid)));
     el('p-name').textContent = per.name;
     el('p-years').textContent = per.years + (pid === 'early' || pid === 'late' ? '（目安）' : '');
     el('p-sub').innerHTML = `${per.sub} <small>（${cites(per.refs)}）</small>`;
-    el('p-stats').innerHTML = `<div><b>${n}</b><span>地図上の集落・遺跡</span></div><div><b>${hasHouses ? h + '軒' : '―'}</b><span>報告書に数がある住居（調べた範囲のみ）</span></div>`;
+    el('p-stats').innerHTML = `<div><b>${n}</b><span>報告書・町の分布図の集落・遺跡</span></div><div><b>${hasHouses ? h + '軒' : '―'}</b><span>報告書に数がある住居（調べた範囲のみ）</span></div>` +
+      (machiOn() ? `<div><b>+${MACHI.sites.length}</b><span>町史の中期の遺跡（黒い印）</span></div>` : '');
     const list = markers.filter(m => m.active).map(m => m.site)
       .sort((a, c) => (houses(c, pid) || 0) - (houses(a, pid) || 0) || a.lat - c.lat);
     el('p-sites').innerHTML = list.map(s => {
@@ -149,7 +182,8 @@
       const col = pid === 'all' ? (P[mainPeriod(s)] || {colour: '#8f8a86'}).colour : per.colour;
       const note = e ? e.note : (s.totalNote || Object.values(s.periods).map(x => x.note)[0] || '');
       const r = Math.max(10, Math.min(22, radius(k) * 1.4));
-      return `<li data-name="${s.name}"><span class="j-dot" style="width:${r}px;height:${r}px;background:${col}"></span><div><b>${s.name}</b>${k ? `<em>住居${k}軒</em>` : ''}<small>${note}</small></div></li>`;
+      const mk = s.machishi ? `<em>町史${s.machishi === 'dot' ? '●' : '○'}</em>` : '';
+      return `<li data-name="${s.name}"><span class="j-dot" style="width:${r}px;height:${r}px;background:${col}"></span><div><b>${s.name}</b>${k ? `<em>住居${k}軒</em>` : ''}${mk}<small>${note}</small></div></li>`;
     }).join('');
     el('p-sites').querySelectorAll('li').forEach(li => li.onclick = () => {
       const m = markers.find(x => x.site.name === li.dataset.name);
@@ -179,6 +213,30 @@
     };
   }
 
+  // Panel section on the town-history sites: what they are, a toggle, and a list to fly to.
+  const machiList = machiMarkers.slice().sort((a, c) => (a.site.mark === c.site.mark ? 0 : a.site.mark === 'dot' ? -1 : 1) || c.site.lat - a.site.lat);
+  let machiOpen = false;
+  function renderMachi(pid) {
+    const nDot = MACHI.sites.filter(s => s.mark === 'dot').length;
+    const mid = ['midA', 'midB', 'all'].includes(pid);
+    el('machi').innerHTML = `<h3>『富士見町史』の中期の遺跡</h3>
+      <p>町史の分布図「${MACHI.figure}」から${MACHI.total}か所を読み取りました。うち${MACHI.matched}か所はこの地図の遺跡と同じで、残りの${MACHI.sites.length}か所を黒い印（●重要遺跡${nDot}・○${MACHI.sites.length - nDot}）で示します。中期の中のどの時期かはこの図から分からないので、中期と「すべての時期」の表示で出します${mid ? '' : '（今の時期では隠しています）'}。</p>
+      <label class="j-check"><input type="checkbox" id="machi-on" ${machiWanted ? 'checked' : ''}> 地図に表示する</label>
+      <details id="machi-list" ${machiOpen ? 'open' : ''}><summary>遺跡の一覧（${MACHI.sites.length}か所、北から）</summary>
+      <ul>${machiList.map((m, i) => `<li data-i="${i}"><i class="${m.site.mark === 'dot' ? 'machi-dot' : 'machi-ring'}"></i>${machiName(m.site)}</li>`).join('')}</ul></details>
+      <p class="j-cite">図は縮尺が小さく、位置は100m程度ずれることがあります。名前の読みが不確かなものには「？」を付けました。</p>`;
+    el('machi-on').onchange = e => { machiWanted = e.target.checked; select(current); };
+    el('machi-list').ontoggle = e => { machiOpen = e.target.open; };
+    el('machi-list').querySelectorAll('li').forEach(li => li.onclick = () => {
+      const m = machiList[+li.dataset.i];
+      if (!['midA', 'midB', 'all'].includes(current)) select('midA');
+      if (!machiWanted) { machiWanted = true; select(current); }
+      if (narrow.matches) el('panel').classList.remove('open');
+      map.setView(m.getLatLng(), Math.max(map.getZoom(), 15), {animate: true});
+      m.openPopup();
+    });
+  }
+
   el('periods').innerHTML = ORDER.map(id => {
     const p = id === 'all' ? ALL : P[id];
     return `<button type="button" data-id="${id}" aria-pressed="false"><i style="background:${p.colour}"></i>${p.name}</button>`;
@@ -204,7 +262,9 @@
   const refs = Object.values(J.refs).map(r => `<li>${link(r.url, r.cite)}</li>`).join('');
   el('about').innerHTML = `
     <h3>集落の範囲（色の面）</h3>
-    <p>${link(J.refs.plan2024.url, '富士見町（2024）新井戸尻考古館基本計画')}に載っている「井戸尻遺跡群」の時期別分布図（緑＝前期、桃＝中期前葉〜中葉、橙＝中期後葉、青＝後期）を、国土地理院の地形図と道路・線路・等高線の重なりで位置合わせし、色ごとに抜き出して描き直しました。報告書抄録の代表点との差は、多くの遺跡で50〜200mです。図の凡例にない薄赤の範囲（5か所）は「時期不明」として、「すべての時期」だけに表示しています。井戸尻遺跡群の外側（広原・蛇込・御射山中・御所平・札沢・坪平）は、報告書抄録の代表点だけを示しています。</p>
+    <p>${link(J.refs.plan2024.url, '富士見町（2024）新井戸尻考古館基本計画')}に載っている「井戸尻遺跡群」の時期別分布図（緑＝前期、桃＝中期前葉〜中葉、橙＝中期後葉、青＝後期）を、国土地理院の地形図と道路・線路・等高線の重なりで位置合わせし、色ごとに抜き出して描き直しました。報告書抄録の代表点との差は、多くの遺跡で50〜200mです。図の凡例にない薄赤の範囲（5か所）は「時期不明」として、「すべての時期」だけに表示しています。井戸尻遺跡群の外側（広原・蛇込・御射山中・坪平）は、報告書抄録の代表点だけを示しています。</p>
+    <h3>町史の中期の遺跡（黒い印）</h3>
+    <p>${link(J.refs.machishi.url, '富士見町（2024）新井戸尻考古館基本計画')}のp.4に再掲されている『富士見町史』上巻の「${MACHI.figure}」から、印（●重要遺跡・○）と遺跡名を読み取り、図の標高点や報告書で位置の分かる遺跡など8点で国土地理院の地図に位置合わせしました（合わせた点のずれは30〜130m）。${MACHI.total}か所のうち${MACHI.matched}か所は報告書や町の分布図の遺跡と同じなので、その遺跡の説明に「町史●／○」と書き添えました。御所平・札沢は、報告書抄録の代表点が町史の図の位置から400m余り離れていたため、図の位置に置いています。</p>
     <h3>円と住居の数</h3>
     <p>円の大きさは、発掘調査報告書や抄録に書かれた竪穴住居の数です。調査した範囲で見つかった数で、集落にあった住居の総数ではありません。数の書かれていない遺跡は小さな円です。</p>
     <h3>年代</h3>
@@ -215,7 +275,7 @@
       <li>大きな集落のまわりに、中・小の集落が短い期間営まれる。</li>
       <li>同じ時期の集落が、沢をはさんで向き合う（井戸尻と曽利は百々川をはさんで向き合う）。</li></ol>
     <h3>この地図で分からないこと</h3>
-    <p>町内の縄文遺跡は162か所（遺跡全体は204か所、${cites(['plan2024'])}）で、この地図はそのうち${J.sites.length}か所です。発掘されていない場所に集落がなかったとはいえません。住居の配置や家の形の再現は、報告書の図面をさらに読み込む必要があります。</p>
+    <p>町内の縄文遺跡は162か所（遺跡全体は204か所、${cites(['plan2024'])}）で、この地図はそのうち${J.sites.length + MACHI.sites.length}か所（報告書・町の分布図から${J.sites.length}、町史から${MACHI.sites.length}）です。発掘されていない場所に集落がなかったとはいえません。住居の配置や家の形の再現は、報告書の図面をさらに読み込む必要があります。</p>
     <h3>出典</h3><ul>${refs}</ul>`;
 
   // Initial view: the Idojiri site group (the outlying sites are a zoom-out away), leaving room for the phone sheet.
