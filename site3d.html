@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>縄文のムラを眺める（3D）</title>
+<meta name="description" content="発掘調査報告書の住居の位置と大きさをもとに、竪穴住居を再現して縄文のムラを立体で眺める">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="stylesheet" href="jomon.css">
+<link rel="stylesheet" href="site3d.css">
+</head>
+<body>
+<header class="j-head">
+  <a class="j-back" href="jomon.html" aria-label="縄文の集落の地図へ戻る">← 縄文の地図</a>
+  <div class="j-title"><h1><span id="site-name">曽利遺跡</span>のムラ（3D）</h1><p>報告書の住居の配置から竪穴住居を再現</p></div>
+</header>
+<main class="j-main">
+  <div class="s3-stage">
+    <canvas id="view" aria-label="竪穴住居を再現したムラの立体表示。ドラッグで回転、ホイールかピンチで拡大"></canvas>
+    <div class="s3-loading" id="loading">地形と住居を組み立てています…</div>
+    <div class="s3-card" id="card" hidden></div>
+    <div class="s3-views" role="group" aria-label="視点">
+      <button type="button" data-view="wide">全体</button>
+      <button type="button" data-view="above">ムラの上から</button>
+      <button type="button" data-view="eye">広場に立つ</button>
+    </div>
+  </div>
+  <section class="j-panel" id="panel" aria-label="時期と表示">
+    <div class="s3-grip" aria-hidden="true"></div>
+    <nav class="j-periods" id="phases" aria-label="時期を選ぶ"></nav>
+    <div class="j-period-head"><div><h2 id="ph-name"></h2><span id="ph-count"></span></div></div>
+    <p class="j-sub" id="ph-text"></p>
+    <div class="s3-legend" id="ph-legend"></div>
+    <fieldset class="s3-opts">
+      <legend>屋根</legend>
+      <label><input type="radio" name="roof" value="thatch" checked> 茅葺き</label>
+      <label><input type="radio" name="roof" value="earth"> 土屋根</label>
+      <label><input type="radio" name="roof" value="frame"> 骨組みと炉を見る</label>
+    </fieldset>
+    <fieldset class="s3-opts">
+      <legend>地面</legend>
+      <label><input type="radio" name="ground" value="imagined" checked> 当時のイメージ（林と広場）</label>
+      <label><input type="radio" name="ground" value="photo"> 今の航空写真</label>
+      <label><input type="checkbox" id="trees" checked> 木を表示</label>
+    </fieldset>
+    <p class="s3-hint">ドラッグで回転、右ドラッグ（2本指）で移動、ホイール（ピンチ）で拡大。住居を押すと、その住居の説明と「近づく」ボタンが出ます。</p>
+    <details class="j-about" open>
+      <summary>どこまでが調査結果で、どこからが推定か</summary>
+      <h3>調査結果にもとづくもの</h3>
+      <ul>
+        <li><b>住居の位置・大きさ・時期</b>：曽利遺跡の総括報告書（富士見町教育委員会 2025）の第129図「住居址の時期」（1/1500）から読み取った76軒。直径はおよそ3〜7mで、報告書の本文の「長径4〜7m」と合います。</li>
+        <li><b>地形</b>：長野県林務部の航空レーザ測量（2021年）の50cmDEMを1m間隔で使用。今の地形なので、道路や畑の造成も含みます。</li>
+        <li><b>柱の数</b>：中期の前半は7本柱、曽利期（中期後葉）は5本柱が「伝統的」な配置（富士見町教育委員会 1988『唐渡宮』）。小さな住居は4本にしています。</li>
+        <li><b>入口の向き</b>：八ヶ岳西南麓の中期の住居は南を向く（同 1988）。入口の両脇に柱が来るように並べています。入口に埋甕を据えた住居もあるので（同 1988）、曽利期の住居には埋甕を置いています。</li>
+        <li><b>炉</b>：安山岩の板石などで囲んだ石囲炉で、焚口は南側（曽利 2025）。炉は住居の中心より少し奥（北）に置いています。</li>
+      </ul>
+      <h3>推定・イメージ</h3>
+      <ul>
+        <li><b>竪穴の深さ</b>：60cmとしました。遺跡は畑で削られていて、残っている壁は10〜20cmほどです。</li>
+        <li><b>屋根</b>：上屋は残らないので形は分かりません。円錐形の屋根を約46°の勾配で、竪穴より60cm外側まで葺いた形にしました。茅葺きは各地の復元住居で多い形、土屋根は焼けた住居から土をかぶせた屋根が分かった例（岩手県の御所野遺跡など）に倣った比較用です。</li>
+        <li><b>林と広場</b>：住居のまわりを広場、それ以外を落葉広葉樹の林としたイメージです。</li>
+        <li><b>同じ時期でもすべてが同時に建っていたとは限りません</b>。一つの時期は数十〜百年あまりあり、その間に建て替えられています。</li>
+        <li>遺跡の南半分は未調査で、ここに表示していない住居があります。</li>
+      </ul>
+      <h3>出典</h3>
+      <ul>
+        <li><a href="https://sitereports.nabunken.go.jp/ja/143005" target="_blank" rel="noopener">富士見町教育委員会（2025）曽利遺跡 範囲内容確認のための第10次～第12次発掘調査報告書および総括報告書</a></li>
+        <li><a href="https://sitereports.nabunken.go.jp/ja/338" target="_blank" rel="noopener">富士見町教育委員会（1988）唐渡宮</a></li>
+        <li><a href="https://www.geospatial.jp/ckan/dataset/r3-4-50cmdem" target="_blank" rel="noopener">長野県林務部 令和3年度 航空レーザ測量 50cmDEM</a>（CC BY 4.0）</li>
+        <li>航空写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（全国最新写真）</a></li>
+        <li>3D表示：<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>（MIT）</li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script src="site3d/sori/data.js"></script>
+<script type="module" src="site3d.js"></script>
+</body>
+</html>
