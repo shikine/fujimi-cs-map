@@ -13,7 +13,7 @@
   const cites = keys => keys.map(k => J.refs[k] && link(J.refs[k].url, J.refs[k].short)).filter(Boolean).join('・');
   const narrow = matchMedia('(max-width:820px)');
 
-  const map = L.map('map', {zoomControl: true, minZoom: 11, maxZoom: 18});
+  const map = L.map('map', {zoomControl: true, minZoom: 11, maxZoom: 19});
   const gsi = 'https://maps.gsi.go.jp/development/ichiran.html';
   const pale = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {maxNativeZoom: 18, attribution: link(gsi, '地理院タイル')}).addTo(map);
   const photo = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', {maxNativeZoom: 18, attribution: link(gsi, '地理院タイル')});
@@ -82,6 +82,23 @@
   });
   const group = L.featureGroup(markers).addTo(map);
 
+  // 曽利: each dwelling read from the report's fig.129 (position, size, period), drawn as a circle in metres.
+  const SORI = J.sori;
+  const SUB = {'初頭': '#eeb1d8', '前葉': '#d66fb6', '中葉': '#9c1f78', '後葉': '#df8a1c', '重複': '#a39a8e', '不明': '#6d665e'};
+  const SUBNAME = {'初頭': '中期初頭（九兵衛尾根期）', '前葉': '中期前葉（狢沢・新道期）', '中葉': '中期中葉（藤内・井戸尻期）', '後葉': '中期後葉（曽利期）', '重複': '多時期の重複', '不明': '時期不明'};
+  const subPeriod = Object.fromEntries(SORI.phases.map(p => [p.name, p.period]));
+  const homes = L.featureGroup(SORI.dwellings.map(d => {
+    const c = L.circle([d.lat, d.lon], {radius: d.r, weight: 1.5, color: '#3a2a1a', fillColor: SUB[d.phase], fillOpacity: .85})
+      .bindPopup(`<div class="j-pop"><h3>曽利遺跡の住居<small>${SUBNAME[d.phase]}</small></h3><p>直径およそ${Math.round(d.r * 2)}m。位置・大きさ・時期は総括報告書の${SORI.figure}から読み取ったもの（${cites([SORI.ref])}）。</p></div>`);
+    c.phase = d.phase;
+    return c;
+  }));
+  const HOUSE_ZOOM = 16;
+  function showHouses() {
+    if (map.getZoom() >= HOUSE_ZOOM) homes.addTo(map); else map.removeLayer(homes);
+  }
+  map.on('zoomend', showHouses);
+
   let current = 'midA', timer = 0;
   function showLabels() {
     const on = map.getZoom() >= 14;
@@ -112,6 +129,14 @@
       }
     });
     showLabels();
+    // 曽利 dwellings: the selected period's houses solid, the rest as faint outlines.
+    homes.eachLayer(c => {
+      const on = pid === 'all' ? true : subPeriod[c.phase] === pid;
+      c.setStyle(on ? {fillColor: SUB[c.phase], fillOpacity: .85, opacity: 1, weight: 1.5, dashArray: null}
+                    : {fillColor: '#ffffff', fillOpacity: .15, opacity: .45, weight: 1, dashArray: '2 3'});
+      if (on) c.bringToFront();
+    });
+    renderSori(pid);
     document.querySelectorAll('#periods button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.id === pid)));
     el('p-name').textContent = per.name;
     el('p-years').textContent = per.years + (pid === 'early' || pid === 'late' ? '（目安）' : '');
@@ -132,6 +157,26 @@
       map.setView(m.getLatLng(), Math.max(map.getZoom(), 15), {animate: true});
       m.openPopup();
     });
+  }
+
+  // Panel section on 曽利: counts per phase from the figure, and a button to fly to the houses.
+  const counts = SORI.dwellings.reduce((o, d) => (o[d.phase] = (o[d.phase] || 0) + 1, o), {});
+  function renderSori(pid) {
+    const rows = Object.keys(SUB).filter(p => counts[p]).map(p => {
+      const on = pid === 'all' || subPeriod[p] === pid;
+      return `<span class="${on ? '' : 'off'}"><i style="background:${SUB[p]}"></i>${SUBNAME[p]} ${counts[p]}軒</span>`;
+    }).join('');
+    el('sori').innerHTML = `<h3>曽利のムラ ― 住居の配置</h3>
+      <p>総括報告書の第129図（1/1500）から、住居${SORI.dwellings.length}軒の位置・大きさ・時期を読み取って地図に重ねました。拡大すると円で表示されます。選んだ時期の住居ははっきり、ほかの時期は点線で示します。</p>
+      <div class="j-sori-legend">${rows}</div>
+      <p>中期初頭は環状集落で、中央広場は今の井戸尻考古館の北側の芝地とみられます。時期が下るにつれて集落の中心は南へ移り（図から測ると、後葉の住居の中心は初頭〜中葉より30〜40m南）、中期後葉（曽利期）の集落は考古館の南側にも広がります。遺跡の南半分は未調査です（${cites([SORI.ref])}）。</p>
+      <p class="j-cite">2021〜23年の調査で、曽利遺跡の範囲は北側（それまで大花遺跡とされた範囲の一部）まで広がることが分かりました。色の面の範囲（町の分布図、2024年）はそれ以前のものなので、住居の円がその北側にはみ出して見えます。</p>
+      <button type="button" id="sori-go" class="j-go">曽利のムラを見る</button>`;
+    el('sori-go').onclick = () => {
+      if (narrow.matches) el('panel').classList.remove('open');
+      // Circles have no bounds until they are on the map, so use their centres.
+      map.fitBounds(L.latLngBounds(SORI.dwellings.map(d => [d.lat, d.lon])), {paddingTopLeft: [20, 20], paddingBottomRight: narrow.matches ? [20, 240] : [20, 20], maxZoom: 18});
+    };
   }
 
   el('periods').innerHTML = ORDER.map(id => {
@@ -176,4 +221,5 @@
   // Initial view: the Idojiri site group (the outlying sites are a zoom-out away), leaving room for the phone sheet.
   map.fitBounds(b, {paddingTopLeft: [10, 10], paddingBottomRight: narrow.matches ? [10, 260] : [10, 10]});
   select(current);
+  showHouses();
 })();

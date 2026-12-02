@@ -24,6 +24,13 @@ a{color:var(--accent)}
 .j-stats div{flex:1;background:#f3ece0;border-radius:10px;padding:8px 10px}
 .j-stats b{display:block;font-size:20px;line-height:1.2}
 .j-stats span{font-size:11px;color:var(--muted)}
+.j-sori{background:#f7efe4;border:1px solid #eadcc6;border-radius:12px;padding:10px 12px;margin:4px 0 12px}
+.j-sori h3{margin:0 0 4px;font-size:14px}
+.j-sori p{margin:4px 0;font-size:12.5px;line-height:1.65}
+.j-sori-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0}
+.j-sori-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #3a2a1a;margin-right:5px;vertical-align:-2px}
+.j-sori-legend .off{opacity:.45}
+.j-go{font:inherit;font-size:13px;border:0;border-radius:8px;padding:8px 14px;background:var(--accent);color:#fff;cursor:pointer;margin-top:4px}
 .j-sites{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .j-sites li{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid #efe8db;cursor:pointer}
 .j-sites li:hover{background:#faf5ec}
