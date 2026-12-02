@@ -45,7 +45,8 @@ controls.minDistance = 0.05;
 controls.maxDistance = 900;
 controls.zoomToCursor = true;
 
-scene.add(new THREE.HemisphereLight('#eef3f6', '#6b5a43', 1.15));
+const hemi = new THREE.HemisphereLight('#eef3f6', '#6b5a43', 1.15);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff3df', 2.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -270,7 +271,7 @@ function dwelling(d) {
     roofs[key] = r;
   }
   g.add(pit, frame, rafters, roofs.thatch, roofs.earth);
-  g.userData = {pit, frame, rafters, roofs, rim, d, posts: np, floor};
+  g.userData = {pit, frame, rafters, roofs, rim, d, posts: np, floor, apex: apexY, hz, R};
   g.traverse(o => { o.userData.house = g; });
   return g;
 }
@@ -340,8 +341,233 @@ function label(text, x, z, lift) {
 }
 const labels = D.labels.map(l => label(l.text, l.x, l.z, l.text === '百々川' ? 8 : 26));
 
+
+// ---- daily life in and around the houses (an image; see the panel for what rests on the reports) ----
+// Instanced parts are refilled on every apply() for the houses on show.
+const tmpC = new THREE.Color(), O = new THREE.Object3D();
+function inst(geo, mat, max, shadow = true) {
+  const m = new THREE.InstancedMesh(geo, mat, max);
+  m.count = 0; m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false;
+  scene.add(m);
+  return m;
+}
+function put(m, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, colour = null, rx = 0, rz = 0) {
+  O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix();
+  const i = m.count++;
+  m.setMatrixAt(i, O.matrix);
+  if (colour) m.setColorAt(i, tmpC.set(colour));
+}
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// Deep jar (深鉢) in the shape of the period: narrow base, swelling body, flared rim, about 60 cm tall.
+const jarGeo = new THREE.LatheGeometry([[0, 0], [.1, 0], [.14, .08], [.2, .3], [.21, .42], [.18, .5], [.2, .56], [.25, .61], [.235, .62]]
+  .map(([r, y]) => new THREE.Vector2(r, y)), 18);
+const logGeo = new THREE.CylinderGeometry(.055, .065, 1, 6).rotateZ(Math.PI / 2);
+const bodyGeo = new THREE.CylinderGeometry(.15, .27, 1, 10).translate(0, .5, 0);
+const matTex = canvasTex(64, 64, (g, w, h) => {
+  g.fillStyle = '#8c7450'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 4) for (let x = (y / 4) % 2 * 4; x < w; x += 8) { g.fillStyle = '#76603f'; g.fillRect(x, y, 4, 4); }
+}, true);
+const L = {
+  jar: inst(jarGeo, new THREE.MeshLambertMaterial({color: '#fff', side: THREE.DoubleSide}), 500),
+  log: inst(logGeo, new THREE.MeshLambertMaterial({color: '#7a5a3c'}), 1500),
+  stone: inst(new THREE.DodecahedronGeometry(.14), new THREE.MeshLambertMaterial({color: '#fff', flatShading: true}), 800),
+  mat: inst(new THREE.BoxGeometry(1, .025, 1), new THREE.MeshLambertMaterial({map: matTex}), 200, false),
+  hole: inst(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: '#1c140d'}), 120, false),
+  body: inst(bodyGeo, new THREE.MeshLambertMaterial({color: '#fff'}), 260),
+  head: inst(new THREE.SphereGeometry(.115, 12, 8), new THREE.MeshLambertMaterial({color: '#8d6449'}), 260),
+  hair: inst(new THREE.SphereGeometry(.122, 12, 6, 0, Math.PI * 2, 0, Math.PI * .55), new THREE.MeshLambertMaterial({color: '#1d1712'}), 260),
+};
+const CLOTH = ['#7b5d3f', '#8e7553', '#6a523a', '#9a8260', '#5d4a37', '#857049'];
+const POT = ['#8a5a38', '#7c5236', '#94663f', '#6f4a30'];
+const STONE = ['#8d8a82', '#7f7b73', '#9a968c'];
+
+// Flames: additive sprites that flicker. Glow: a soft light pool on the ground (dusk).
+const flameTex = canvasTex(64, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h * .78, 2, w / 2, h * .7, h * .62);
+  gr.addColorStop(0, 'rgba(255,246,190,1)'); gr.addColorStop(.25, 'rgba(255,184,70,.95)'); gr.addColorStop(.6, 'rgba(232,96,24,.5)'); gr.addColorStop(1, 'rgba(200,60,10,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, 0); g.quadraticCurveTo(w * 1.02, h * .62, w / 2, h); g.quadraticCurveTo(-w * .02, h * .62, w / 2, 0); g.fill();
+});
+const glowTex = canvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(255,150,60,.9)'); gr.addColorStop(.4, 'rgba(255,120,40,.35)'); gr.addColorStop(1, 'rgba(255,100,30,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const flameMat = new THREE.SpriteMaterial({map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true});
+const glowMat = new THREE.MeshBasicMaterial({map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true});
+const glowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const flames = [], glows = [];
+for (let k = 0; k < 64; k++) {
+  const s = new THREE.Sprite(flameMat); s.visible = false; s.renderOrder = 5; scene.add(s); flames.push(s);
+  const g = new THREE.Mesh(glowGeo, glowMat); g.visible = false; g.renderOrder = 4; scene.add(g); glows.push(g);
+}
+const fireLights = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a4a', 0, 28, 2); scene.add(l); return l; });
+
+// Smoke: one particle cloud; each particle's position is worked out in the shader from time and a seed.
+const SMOKE_PER = 14, SMOKE_EMITTERS = 64, SMOKE_MAX = SMOKE_PER * SMOKE_EMITTERS;
+const smokeTex = canvasTex(64, 64, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const smokeGeo = new THREE.BufferGeometry();
+const sOrigin = new Float32Array(SMOKE_MAX * 3), sSeed = new Float32Array(SMOKE_MAX), sPower = new Float32Array(SMOKE_MAX);
+for (let i = 0; i < SMOKE_MAX; i++) sSeed[i] = (i % SMOKE_PER) / SMOKE_PER + Math.random() * .05;
+smokeGeo.setAttribute('position', new THREE.BufferAttribute(sOrigin, 3));
+smokeGeo.setAttribute('seed', new THREE.BufferAttribute(sSeed, 1));
+smokeGeo.setAttribute('power', new THREE.BufferAttribute(sPower, 1));
+const smokeMat = new THREE.ShaderMaterial({
+  uniforms: {map: {value: smokeTex}, time: {value: 0}, scale: {value: 600}, tint: {value: new THREE.Color('#e4e3df')}, alpha: {value: .32}, wind: {value: new THREE.Vector2(.35, -.12)}},
+  vertexShader: `uniform float time; uniform float scale; uniform vec2 wind; attribute float seed; attribute float power; varying float vAge;
+    void main() {
+      float life = 7.0, age = fract(time / life + seed), t = age * life;
+      float s2 = fract(seed * 13.17 + 0.31), s3 = fract(seed * 7.31 + 0.77);
+      vec3 p = position + vec3(wind.x * t + (s2 - .5) * 1.4 * age, (0.55 + 0.25 * power) * t, wind.y * t + (s3 - .5) * 1.4 * age);
+      vAge = age;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = (0.6 + age * 4.2) * (0.55 + 0.45 * power) * scale / -mv.z;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float alpha; varying float vAge;
+    void main() {
+      float a = texture2D(map, gl_PointCoord).a * alpha * smoothstep(0.0, 0.1, vAge) * (1.0 - vAge);
+      if (a < 0.004) discard;
+      gl_FragColor = vec4(tint, a);
+      #include <colorspace_fragment>
+    }`,
+  transparent: true, depthWrite: false,
+});
+const smoke = new THREE.Points(smokeGeo, smokeMat);
+smoke.frustumCulled = false; smoke.renderOrder = 6;
+scene.add(smoke);
+
+let lifeFires = [];   // outdoor fires of the shown period, for the eye view
+function person(x, y, z, face, seated, r) {
+  const h = seated ? .58 : 1.08 + r() * .2, w = seated ? 1.3 : 1;
+  put(L.body, x, y, z, face, w, h, w, CLOTH[Math.floor(r() * CLOTH.length)]);
+  put(L.head, x, y + h + .09, z, face);
+  put(L.hair, x, y + h + .1, z, face);
+}
+function fireAt(k, x, y, z, size) {
+  const f = flames[k], g = glows[k];
+  f.visible = g.visible = true;
+  f.position.set(x, y + .32 * size, z); f.userData = {size, phase: k * 1.7};
+  g.position.set(x, y + .04, z); g.scale.setScalar(5 * size);
+}
+// Open ground for the shared fires: far from the houses, not far from the village centre.
+function openSpots(ds, n) {
+  const cx = ds.reduce((s, d) => s + d.x, 0) / ds.length, cz = ds.reduce((s, d) => s + d.z, 0) / ds.length;
+  const cand = [];
+  for (let dx = -30; dx <= 30; dx += 1.5) for (let dz = -30; dz <= 30; dz += 1.5) {
+    const x = cx + dx, z = cz + dz;
+    const clear = Math.min(...ds.map(d => Math.hypot(d.x - x, d.z - z) - d.r - .6));
+    if (clear < 4) continue;
+    cand.push({x, z, score: Math.min(clear, 9) - .18 * Math.hypot(dx, dz)});
+  }
+  cand.sort((a, b) => b.score - a.score);
+  const out = [];
+  for (const c of cand) {
+    if (out.length >= n) break;
+    if (out.every(o => Math.hypot(o.x - c.x, o.z - c.z) > 14)) out.push(c);
+  }
+  return out;
+}
+function buildLife() {
+  Object.values(L).forEach(m => { m.count = 0; });
+  flames.forEach(f => { f.visible = false; }); glows.forEach(g => { g.visible = false; });
+  fireLights.forEach(l => { l.visible = false; });
+  let e = 0;
+  const emit = (x, y, z, power) => {
+    if (e >= SMOKE_EMITTERS) return;
+    for (let i = e * SMOKE_PER; i < (e + 1) * SMOKE_PER; i++) { sOrigin[i * 3] = x; sOrigin[i * 3 + 1] = y; sOrigin[i * 3 + 2] = z; sPower[i] = power; }
+    e++;
+  };
+  let nf = 0;
+  lifeFires = [];
+  if (life && phase !== 'all') {
+    const shown = houses.filter(h => h && h.visible);
+    for (const h of shown) {
+      const u = h.userData, d = u.d, r = mulberry(Math.round(d.x * 100) ^ Math.round(d.z * 37));
+      const at = (a, rad) => [d.x + Math.cos(a) * rad, d.z + Math.sin(a) * rad];
+      const lit = r() < .8;
+      // Outside: woodpile by the door, sometimes a jar and someone at the door.
+      {
+        const a = Math.PI / 2 + .62, [x, z] = at(a, u.R + .45), y = height(x, z);
+        for (let row = 0; row < 2; row++) for (let k = 0; k < 4 - row; k++) {
+          const off = (k - (3 - row) / 2) * .13;
+          put(L.log, x + Math.cos(a) * off, y + .06 + row * .11, z + Math.sin(a) * off, -a + Math.PI / 2, .9 + r() * .3, 1, 1);
+        }
+        if (r() < .4) { const [jx, jz] = at(Math.PI / 2 - .55, u.R + .25); put(L.jar, jx, height(jx, jz), jz, r() * 6, .85, .85, .85, POT[Math.floor(r() * POT.length)]); }
+        if (r() < .35) {
+          const [px, pz] = at(Math.PI / 2 + (r() - .5) * .5, u.R + 1.2 + r() * 1.5);
+          const seated = r() < .5;
+          person(px, height(px, pz), pz, r() * 6, seated, r);
+        }
+      }
+      if (roof === 'frame') {
+        // Inside: fire and a jar on the hearth, jars along the back wall, a storage pit between the east
+        // posts, a grinding slab with a pitted stone on the west, mats, and someone by the fire.
+        const hx = d.x, hzz = d.z + u.hz, fy = u.floor;
+        if (lit && nf < flames.length) { fireAt(nf++, hx, fy, hzz, .75); emit(hx, fy + .6, hzz, .5); }
+        for (let k = 0; k < 3; k++) put(L.log, hx + (k - 1) * .12, fy + .05, hzz + .05, k * .7 - .7, .55, .8, .8);
+        put(L.jar, hx, fy + .02, hzz, 0, .75, .75, .75, POT[0]);
+        for (const a of [-Math.PI / 2 - .55, -Math.PI / 2 + .5]) {
+          const [x, z] = at(a, d.r - .42); const s = .7 + r() * .3;
+          put(L.jar, x, fy, z, r() * 6, s, s, s, POT[Math.floor(r() * POT.length)]);
+        }
+        { const [x, z] = at(.12, .68 * d.r); put(L.hole, x, fy + .012, z, 0, .3, 1, .3); }
+        { const [x, z] = at(Math.PI, .6 * d.r);
+          put(L.stone, x, fy + .05, z, r() * 3, 2.8, .55, 1.9, STONE[1]);
+          put(L.stone, x + .1, fy + .14, z, r() * 3, .7, .6, .7, STONE[2]); }
+        for (const a of [-Math.PI / 4, -3 * Math.PI / 4]) {
+          const [x, z] = at(a, .62 * d.r); put(L.mat, x, fy + .015, z, -a + Math.PI / 2, 1.5, 1, .75);
+        }
+        if (r() < .6) person(hx - .95, fy, hzz + .1, Math.PI / 2, true, r);
+      } else if (lit) {
+        emit(d.x, u.apex + .15, d.z, 1);
+      }
+    }
+    // Shared fires in the open ground, people sitting round them.
+    const ds = D.dwellings.filter(d => d.phase === phase);
+    const spots = openSpots(ds, ds.length >= 15 ? 3 : ds.length >= 6 ? 2 : 1);
+    spots.forEach((s, k) => {
+      const y = height(s.x, s.z), r = mulberry(k * 7919 + ds.length);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; put(L.stone, s.x + Math.cos(a) * .55, y + .05, s.z + Math.sin(a) * .55, r() * 3, 1.2, .8, 1, STONE[i % 3]); }
+      for (let i = 0; i < 4; i++) put(L.log, s.x, y + .1, s.z, i * .8, .9, 1.2, 1.2, null, 0, .25);
+      if (nf < flames.length) fireAt(nf++, s.x, y, s.z, 1.25);
+      emit(s.x, y + .9, s.z, 1.3);
+      fireLights[k].position.set(s.x, y + 1.2, s.z); fireLights[k].visible = true;
+      const n = 3 + Math.floor(r() * 2);
+      for (let i = 0; i < n; i++) {
+        const a = (i + r() * .4) / n * Math.PI * 2, px = s.x + Math.cos(a) * 1.7, pz = s.z + Math.sin(a) * 1.7;
+        person(px, height(px, pz), pz, -a, i !== 0, r);
+      }
+      { const a = r() * 6, x = s.x + Math.cos(a) * 3, z = s.z + Math.sin(a) * 3;   // firewood
+        for (let i = 0; i < 5; i++) put(L.log, x + (i % 3 - 1) * .14, height(x, z) + .06 + Math.floor(i / 3) * .11, z, a, 1.1, 1, 1); }
+      lifeFires.push({x: s.x, y, z: s.z});
+    });
+  }
+  Object.values(L).forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+  smokeGeo.setDrawRange(0, e * SMOKE_PER);
+  smokeGeo.attributes.position.needsUpdate = true; smokeGeo.attributes.power.needsUpdate = true;
+  applyTime();
+}
+
+// Daylight or dusk.
+function applyTime() {
+  const dusk = timeOfDay === 'dusk';
+  hemi.intensity = dusk ? .3 : 1.15; hemi.color.set(dusk ? '#8792ba' : '#eef3f6'); hemi.groundColor.set(dusk ? '#3a2c20' : '#6b5a43');
+  sun.intensity = dusk ? .75 : 2.1; sun.color.set(dusk ? '#ff9a5c' : '#fff3df');
+  SKY.set(dusk ? '#5a6382' : '#cdd9df'); scene.fog.color.copy(SKY);
+  M.door.color.set(dusk ? '#b65a1c' : '#20180f');
+  smokeMat.uniforms.tint.value.set(dusk ? '#9a9ca6' : '#e4e3df');
+  smokeMat.uniforms.alpha.value = dusk ? .28 : .32;
+  glows.forEach(g => { g.material.opacity = dusk ? 1 : .35; });
+  fireLights.forEach(l => { l.intensity = dusk ? 45 : 0; });
+  requestRender();
+}
+
 // ---- state ----
-let phase = '初頭', roof = 'thatch', ground = 'imagined', showTrees = true, dirty = true;
+let phase = '初頭', roof = 'thatch', ground = 'imagined', showTrees = true, dirty = true, life = true, timeOfDay = 'day';
 const requestRender = () => { dirty = true; };
 
 function drawMask() {
@@ -376,6 +602,7 @@ function apply() {
   groundMat.needsUpdate = true;
   trees.visible = showTrees && ground === 'imagined';
   drawMask();
+  buildLife();
   renderPanel();
   requestRender();
 }
@@ -395,6 +622,13 @@ const VIEWS = {
   wide: () => { const [x, y, z] = village(); fly([x + 150, y + 120, z + 210], [x + 20, y, z - 10]); },
   above: () => { const [x, y, z] = village(); fly([x + 35, y + 55, z + 75], [x, y, z]); },
   eye: () => {
+    if (lifeFires.length) {   // sit a little back from the shared fire; turning the view walks round it
+      const f = lifeFires[0];
+      camera.position.set(f.x + 4, f.y + 1.55, f.z + 5); controls.target.set(f.x, f.y + .9, f.z);
+      controls.maxPolarAngle = Math.PI * .56;
+      controls.update(); requestRender();
+      return;
+    }
     // Stand in the open ground of the village (the point farthest from every shown house, near its centre).
     const [x0, , z0] = village();
     const ds = D.dwellings.filter(d => phase === 'all' || d.phase === phase);
@@ -431,6 +665,8 @@ el('phases').querySelectorAll('button').forEach(b => b.onclick = () => { phase =
 document.querySelectorAll('input[name=roof]').forEach(r => r.onchange = () => { roof = r.value; apply(); });
 document.querySelectorAll('input[name=ground]').forEach(r => r.onchange = () => { ground = r.value; apply(); });
 el('trees').onchange = e => { showTrees = e.target.checked; apply(); };
+el('life').onchange = e => { life = e.target.checked; apply(); };
+document.querySelectorAll('input[name=time]').forEach(r => r.onchange = () => { timeOfDay = r.value; applyTime(); });
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
   if (narrow.matches) el('panel').classList.remove('open');
   VIEWS[b.dataset.view]();
@@ -460,7 +696,9 @@ function showCard(h) {
   el('card').querySelector('.s3-x').onclick = () => { el('card').hidden = true; };
   el('card-go').onclick = () => {
     const R = d.r + .6;
-    fly([d.x + R * 1.6, u.rim + R * 1.5, d.z + R * 2.6], [d.x, u.rim + .4, d.z]);
+    // Frame mode: look down into the pit over the doorway, so the hearth, pots and stones show.
+    if (roof === 'frame') fly([d.x + R * .5, u.rim + R * 1.75, d.z + R * 1.45], [d.x, u.floor + .2, d.z - d.r * .1]);
+    else fly([d.x + R * 1.6, u.rim + R * 1.5, d.z + R * 2.6], [d.x, u.rim + .4, d.z]);
   };
 }
 
@@ -472,27 +710,40 @@ function resize() {
     // Phone: the panel sheet covers the lower part, so draw the view's centre higher up.
     if (narrow.matches) camera.setViewOffset(w, h, 0, Math.round(h * .2), w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix(); requestRender();
+    smokeMat.uniforms.scale.value = canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
 }
 // Sun from the south-west, its shadow box following the view target.
 function placeSun() {
   const t = controls.target;
-  sun.position.set(t.x - 90, t.y + 160, t.z + 120); sun.target.position.copy(t);
+  if (timeOfDay === 'dusk') sun.position.set(t.x - 220, t.y + 55, t.z + 40); else sun.position.set(t.x - 90, t.y + 160, t.z + 120);
+  sun.target.position.copy(t);
   const sc = sun.shadow.camera, ext = Math.min(220, Math.max(40, camera.position.distanceTo(t) * .9));
   sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.near = 10; sc.far = 600; sc.updateProjectionMatrix();
 }
 controls.addEventListener('change', requestRender);
 addEventListener('resize', resize);
-function loop() {
+let last = 0;
+function loop(now) {
   requestAnimationFrame(loop);
   resize();
   controls.update();
-  if (!dirty) return;
-  dirty = false;
+  const animate = life && phase !== 'all';
+  if (!dirty && !(animate && now - last > 33)) return;
+  dirty = false; last = now;
+  const t = now / 1000;
+  smokeMat.uniforms.time.value = t;
+  const dusk = timeOfDay === 'dusk';
+  flames.forEach(f => {
+    if (!f.visible) return;
+    const {size, phase: p} = f.userData, k = 1 + .14 * Math.sin(t * 11 + p) + .08 * Math.sin(t * 17.3 + p * 2);
+    f.scale.set(.55 * size * (2 - k) * (dusk ? 1.1 : 1), .85 * size * k * (dusk ? 1.15 : 1), 1);
+  });
+  fireLights.forEach((l, k) => { if (l.visible && dusk) l.intensity = 45 * (1 + .12 * Math.sin(t * 9 + k)); });
   placeSun();
   renderer.render(scene, camera);
 }
 apply();
 VIEWS.wide();
-loop();
+requestAnimationFrame(loop);
 el('loading').remove();
