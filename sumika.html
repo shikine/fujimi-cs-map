@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>縄文人なら、どこに住む？</title>
+<meta name="description" content="曽利遺跡のまわりの地形に、自分で縄文の家を5軒建ててみるゲーム。最後に、発掘で分かった76軒の住居の場所と答え合わせをする">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="stylesheet" href="jomon.css">
+<link rel="stylesheet" href="site3d.css">
+<link rel="stylesheet" href="sumika.css">
+</head>
+<body>
+<header class="j-head">
+  <a class="j-back" href="jomon.html" aria-label="縄文の集落の地図へ戻る">← 縄文の地図</a>
+  <div class="j-title"><h1>縄文人なら、どこに住む？</h1><p><span id="site-name">曽利遺跡</span>のまわり480m四方の地形で</p></div>
+</header>
+<main class="j-main">
+  <div class="s3-stage sk-stage">
+    <canvas id="view" class="sk-view" aria-label="地形図。押した場所に家を建てます。ドラッグで移動、ホイールかピンチで拡大"></canvas>
+    <div class="s3-loading" id="loading">地形を読み込んでいます…</div>
+    <div class="s3-views sk-zoom" role="group" aria-label="拡大と縮小">
+      <button type="button" id="zin" aria-label="拡大">＋</button>
+      <button type="button" id="zout" aria-label="縮小">－</button>
+      <button type="button" id="zfit">全体</button>
+    </div>
+    <div class="s3-card sk-card" id="card" hidden></div>
+    <div class="sk-toast" id="toast" hidden></div>
+  </div>
+  <section class="j-panel" id="panel" aria-label="ゲームの進み具合">
+    <div class="s3-grip" aria-hidden="true"></div>
+    <div class="sk-pcard" id="pcard" hidden></div>
+
+    <div id="play">
+      <h2 class="sk-h">家を5軒、建ててください</h2>
+      <p class="sk-lead">今から5,000年ほど前、縄文時代中期の八ヶ岳のふもと。あなたはムラをつくる場所を探しています。地図を押すと、そこに竪穴住居を建てます。</p>
+      <ol class="sk-slots" id="slots" aria-label="建てた家"></ol>
+      <div class="sk-actions">
+        <button type="button" class="j-go" id="check" disabled>答え合わせ</button>
+        <button type="button" class="sk-btn" id="reset">やり直す</button>
+      </div>
+      <fieldset class="s3-opts" id="hints">
+        <legend>ヒントの地図</legend>
+        <label><input type="radio" name="hint" value="none" checked> なし</label>
+        <label><input type="radio" name="hint" value="slope"> 傾き</label>
+        <label><input type="radio" name="hint" value="rise"> 沢からの高さ</label>
+        <label><input type="radio" name="hint" value="sun"> 冬の日差し</label>
+      </fieldset>
+      <div class="sk-scale" id="hint-scale" hidden></div>
+      <details class="sk-think" open>
+        <summary>考えるヒント</summary>
+        <ul>
+          <li><b>水</b>：飲み水や煮炊きの水は毎日くみに行きます。青い線は、地形から計算した「水が集まりそうな沢筋」です（紫の点線は、水が地下を流れやすい区間）。</li>
+          <li><b>大雨</b>：沢は大雨のときにあふれます。低い所は、冷えた空気もたまります。</li>
+          <li><b>家のつくり</b>：竪穴住居は、地面を丸く掘り下げて床をつくります。</li>
+          <li><b>冬</b>：このあたりは標高870mほど。冬は冷え込みます。</li>
+        </ul>
+        <p class="s3-hint">家を押すと、その場所の傾き・沢までの距離・高さ・冬の日差しが出ます。ドラッグで家を動かせます。</p>
+      </details>
+    </div>
+
+    <div id="result" hidden>
+      <div class="sk-score"><b id="score">0</b><span>点 / 100</span><p id="rank"></p></div>
+      <ol class="sk-list" id="houses"></ol>
+      <p class="sk-lesson" id="lesson"></p>
+      <div class="sk-replay">
+        <button type="button" class="j-go" id="replay">ムラの移り変わりを見る</button>
+        <span id="replay-cap" class="sk-cap"></span>
+      </div>
+      <div class="s3-legend" id="legend"></div>
+      <fieldset class="s3-opts">
+        <legend>地図に出すもの</legend>
+        <label><input type="checkbox" id="show-real" checked> 実際の住居</label>
+        <label><input type="checkbox" id="show-fit" checked> 4つの条件がそろう場所</label>
+        <label><input type="checkbox" id="show-sites" checked> 町の遺跡地図の遺跡（点線は位置から60m）</label>
+      </fieldset>
+      <h3 class="sk-h3">4つの条件で比べる</h3>
+      <p class="s3-hint">灰色の点が実際の住居76軒、数字があなたの家です。色の帯が採点に使った範囲です。</p>
+      <div id="strips"></div>
+      <div class="sk-actions">
+        <button type="button" class="sk-btn" id="again">もう一度遊ぶ</button>
+      </div>
+      <p class="sk-links"><a class="j-go" href="site3d.html?site=sori">このムラを3Dで眺める</a> <a class="j-go" href="section.html?site=sori">輪切りで見る</a></p>
+    </div>
+
+    <details class="j-about">
+      <summary>どこまでが調査結果で、どこからが推定か</summary>
+      <h3>調査結果にもとづくもの</h3>
+      <ul>
+        <li><b>実際の住居</b>：曽利遺跡の総括報告書（富士見町教育委員会 2025）の第129図「住居址の時期」から読み取った76軒の位置・大きさ・時期。3Dのページや輪切りのページと同じデータです。発掘で住居が分かっているのは遺跡の北側で、南側（今の井戸尻考古館の南）は未調査です。</li>
+        <li><b>地形</b>：長野県林務部の航空レーザ測量（2021年）の50cmDEMを1m間隔にしたもの。今の地形なので、畑や道路の造成も含みます。</li>
+        <li><b>町の遺跡地図の遺跡</b>：新井戸尻考古館基本計画（富士見町 2024）の分布図から読み取った遺跡の位置（代表点）と時期。遺跡の範囲そのものではありません。</li>
+      </ul>
+      <h3>推定・計算で決めたもの</h3>
+      <ul>
+        <li><b>青い線（予想川筋）</b>は、地形だけから計算した水の集まりそうな筋です。実際に水が流れているか、縄文時代にどこに水場があったかは確かめていません。湧き水の場所も入っていません。</li>
+        <li><b>沢からの高さ</b>は、いちばん近い予想川筋の底（まわり6m以内でいちばん低い所）と比べた高さです。</li>
+        <li><b>冬の日差し</b>は、冬至の日の9時〜15時に、その場所の斜面の向きと傾きで受ける日差しを、平らな地面を100として計算したものです。まわりの山や尾根の影は数えていません。</li>
+        <li><b>採点の範囲</b>（傾き10°まで、川筋から30〜80m、沢から5〜13m高い、冬の日差し100以上）は、実際の住居の大部分が入る範囲を切りのよい数で決めたものです。縄文の人がこの基準で選んだという意味ではありません。</li>
+        <li><b>近さの点</b>：実際の住居の中心から10m以内8点、25m以内5点、50m以内2点。どれにも当たらず、町の遺跡地図の遺跡の位置から60m以内なら4点。</li>
+        <li>76軒は約500年のあいだの住居で、同時に建っていたのはその一部です。</li>
+      </ul>
+      <h3>出典</h3>
+      <ul>
+        <li><a href="https://sitereports.nabunken.go.jp/ja/143005" target="_blank" rel="noopener">富士見町教育委員会（2025）曽利遺跡 範囲内容確認のための第10次～第12次発掘調査報告書および総括報告書</a></li>
+        <li><a href="https://www.town.fujimi.lg.jp/uploaded/life/70649_88026_misc.pdf" target="_blank" rel="noopener">富士見町（2024）新井戸尻考古館基本計画</a></li>
+        <li><a href="https://www.geospatial.jp/ckan/dataset/r3-4-50cmdem" target="_blank" rel="noopener">長野県林務部 令和3年度 航空レーザ測量 50cmDEM</a>（CC BY 4.0）</li>
+        <li>予想川筋の計算方法は<a href="データ出典.html#sumika">データ出典</a>と<a href="利用案内.txt">利用案内</a>に書いています。</li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script src="site3d/sori/data.js"></script>
+<script src="site3d/sori/sumika-data.js"></script>
+<script src="sumika.js"></script>
+</body>
+</html>
