@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>縄文のムラを輪切りで見る</title>
+<meta name="description" content="発掘調査報告書の住居の位置・大きさと航空レーザの地形から、縄文のムラを一本の線で切った断面図。当時のくらしと、今の地中に残る跡を見比べる">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="stylesheet" href="jomon.css">
+<link rel="stylesheet" href="site3d.css">
+<link rel="stylesheet" href="section.css">
+</head>
+<body>
+<header class="j-head">
+  <a class="j-back" href="jomon.html" aria-label="縄文の集落の地図へ戻る">← 縄文の地図</a>
+  <div class="j-title"><h1><span id="site-name">曽利遺跡</span>のムラを輪切りで見る</h1><p>報告書の住居と地形から描いた断面図</p></div>
+</header>
+<main class="j-main">
+  <div class="s3-stage sc-stage">
+    <canvas id="strip" class="sc-strip" aria-label="線の全体の断面（高さを強調）。押すとその場所へ移動"></canvas>
+    <canvas id="view" class="sc-view" aria-label="ムラを一本の線で切った断面図。左右にドラッグで移動、ホイールかピンチで拡大"></canvas>
+    <div class="s3-loading" id="loading">地形を読み込んでいます…</div>
+    <div class="s3-views sc-nav" role="group" aria-label="移動と拡大">
+      <button type="button" id="prev">◀ 前の住居</button>
+      <button type="button" id="next">次の住居 ▶</button>
+      <button type="button" id="zin" aria-label="拡大">＋</button>
+      <button type="button" id="zout" aria-label="縮小">－</button>
+    </div>
+  </div>
+  <section class="j-panel" id="panel" aria-label="時期と表示">
+    <div class="s3-grip" aria-hidden="true"></div>
+    <nav class="j-periods" id="phases" aria-label="時期を選ぶ"></nav>
+    <div class="j-period-head"><div><h2 id="ph-name"></h2><span id="ph-count"></span></div></div>
+    <p class="j-sub" id="ph-text"></p>
+    <fieldset class="s3-opts">
+      <legend>いつの姿</legend>
+      <label><input type="radio" name="era" value="then" checked> 当時のくらし</label>
+      <label><input type="radio" name="era" value="now"> 今（地中に残る跡）</label>
+    </fieldset>
+    <fieldset class="s3-opts" id="opt-then">
+      <legend>当時の表示</legend>
+      <label><input type="radio" name="roof" value="thatch" checked> 茅葺き</label>
+      <label><input type="radio" name="roof" value="earth"> 土屋根</label>
+      <label><input type="checkbox" id="life" checked> 火・煙・道具・人</label>
+      <label><input type="radio" name="time" value="day" checked> 昼</label>
+      <label><input type="radio" name="time" value="dusk"> 夕暮れ</label>
+    </fieldset>
+    <fieldset class="s3-opts sc-line">
+      <legend>切る線</legend>
+      <div class="sc-dirs" id="dirs" role="group" aria-label="線の向き"></div>
+      <canvas id="linemap" class="sc-map" aria-label="線の位置を示す地図。押すとその場所を通る線に変わります"></canvas>
+      <p class="s3-hint">地図を押すと、その場所を通る線に変わります。オレンジの部分が今見ている範囲、三角が見ている向きです。</p>
+    </fieldset>
+    <p class="sc-key"><label><input type="checkbox" id="labels" checked> 説明の札</label>
+      <span class="k-fact">報告書に書かれていること</span><span class="k-guess">推定・イメージ</span></p>
+    <p class="s3-hint">左右にドラッグで移動、ホイール（ピンチ）で拡大。上の帯を押すと線のその場所へ、住居を押すとその住居が真ん中に来ます。</p>
+    <p class="sc-links"><a class="j-go" href="site3d.html?site=sori">3Dで眺める</a></p>
+    <details class="j-about" open>
+      <summary>どこまでが調査結果で、どこからが推定か</summary>
+      <h3>調査結果にもとづくもの</h3>
+      <ul>
+        <li><b>住居の位置・大きさ・時期</b>：曽利遺跡の総括報告書（富士見町教育委員会 2025）の第129図「住居址の時期」から読み取った76軒。3Dのページと同じデータです。</li>
+        <li><b>地形</b>：長野県林務部の航空レーザ測量（2021年）の50cmDEMを1m間隔で使い、線に沿って切りました。今の地形なので、畑や道路の造成も含みます。</li>
+        <li><b>土の重なり</b>：表土の下に黒色土と黒褐色土が続き、その下がソフトローム。住居などの跡は、ソフトロームの面まで掘り下げて見つけています（曽利 2025）。黒い土の中では、黒っぽい埋め土との見分けがつきにくいためです。</li>
+        <li><b>削られた跡</b>：畑の造成で大きく削られ、表土のすぐ下がロームになっている所があります。そこでは住居の壁が残らず、柱穴や貯蔵穴などから住居を推測しています（曽利 2025）。</li>
+        <li><b>残っている深さ</b>：住居の底が見つけた面から20cmほどしかない例、主柱穴が床から58cm・ほかの柱穴が30cmほどという例があります（曽利 2025）。墓の穴が見つけた面から10cmほどでも、断面では当時の地面から30cmほど掘り込まれていた例があり、当時の地面はロームの面より上の黒い土の中にあったことが分かります（同）。</li>
+        <li><b>炉と貯蔵穴</b>：安山岩などで囲んだ石囲炉で焚口は南、炉床と周りの床がよく焼けていた例があります。貯蔵穴は断面が巾着形（いずれも曽利 2025）。貯蔵穴を東側の柱の間に設ける例（富士見町教育委員会 1988『唐渡宮』）。</li>
+        <li><b>柱の数と入口</b>：中期の前半は7本柱、曽利期は5本柱、入口は南向き（唐渡宮 1988）。入口に埋甕を据えた住居もあります（同）。</li>
+        <li><b>道具</b>：深鉢で煮炊きしたこと（唐渡宮 1988「深鉢の煮炊痕」）、凹石・磨りうす（石皿）・石鍬・石庖丁が出ていること（曽利 2025）。</li>
+      </ul>
+      <h3>推定・イメージ</h3>
+      <ul>
+        <li><b>住居の断面は模式図です</b>。線にかかる住居は、線が中心を通るものとして描いています。線の手前半分は切り取り、奥の半分（柱・垂木・壁ぎわの土器など）が見えます。入口と埋甕は、線がおおむね南北のときだけ断面に出ます。</li>
+        <li><b>土の層の厚さ</b>（表土20cm、黒い土はその下20cm、ソフトロームは地表から40cm、ハードロームは1.4mから）は、並び順に合わせた模式です。報告書の土層図の数値ではありません。当時の地面も今の地形のまま描いています。</li>
+        <li><b>竪穴の深さ60cm、屋根の形と厚さ</b>は3Dのページと同じ推定です。茅葺きと土屋根は比べるための選択肢です。</li>
+        <li><b>くらしのようす</b>：火、煙、人、敷物、薪、土器の置き場所、広場の焚火、夕暮れはイメージです。焚火は線の近くの広場に置き、なければ住居のあいだの広い所に置いています。</li>
+        <li><b>奥の景色</b>：線の4m・14m・35m奥の地形と、同じ時期の住居（40m奥まで）を、遠いものほど淡く描いています。林は住居のまわりを空けたイメージです。</li>
+        <li>同じ時期の住居でも、すべてが同時に建っていたとは限りません。遺跡の南半分は未調査です。</li>
+      </ul>
+      <h3>出典</h3>
+      <ul>
+        <li><a href="https://sitereports.nabunken.go.jp/ja/143005" target="_blank" rel="noopener">富士見町教育委員会（2025）曽利遺跡 範囲内容確認のための第10次～第12次発掘調査報告書および総括報告書</a></li>
+        <li><a href="https://sitereports.nabunken.go.jp/ja/338" target="_blank" rel="noopener">富士見町教育委員会（1988）唐渡宮</a></li>
+        <li><a href="https://www.geospatial.jp/ckan/dataset/r3-4-50cmdem" target="_blank" rel="noopener">長野県林務部 令和3年度 航空レーザ測量 50cmDEM</a>（CC BY 4.0）</li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script src="site3d/sori/data.js"></script>
+<script src="section.js"></script>
+</body>
+</html>
