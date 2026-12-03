@@ -1,0 +1,59 @@
+/* 道具で読む一年 (seasonal ring); builds on jomon.css and site3d.css. */
+.ky-stage{background:#f1ece2;display:flex;align-items:center;justify-content:center}
+.ky-ring{display:block;width:min(100%,calc(100dvh - 90px));height:auto;max-height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ky-ring text{font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif}
+.ky-ring .hit{cursor:pointer}
+.ky-ring .arc{cursor:pointer;transition:opacity .2s}
+.ky-ring .arc.dim{opacity:.16}
+.ky-ring .tool{cursor:pointer}
+.ky-ring .tool.dim{opacity:.25}
+.ky-ring .tool:hover circle,.ky-ring .tool.on circle{stroke:#2b241c;stroke-width:2.2}
+.ky-detail{min-height:120px}
+.ky-detail h2{font-size:18px;margin:4px 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ky-detail h2 small{font-size:12.5px;font-weight:400;color:var(--muted)}
+.ky-detail h2 svg{width:34px;height:34px;flex:none}
+.ky-detail .when{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.ky-detail p{font-size:13px;line-height:1.75;margin:5px 0}
+.ky-sec{margin:8px 0;padding:7px 10px;border-radius:9px;font-size:13px;line-height:1.75}
+.ky-sec h4{margin:0 0 2px;font-size:12px;font-weight:700;display:inline-block;border-radius:10px;padding:0 8px}
+.ky-sec.fact{background:#fffdf8;border:1.5px solid #2b241c}
+.ky-sec.fact h4{background:#2b241c;color:#fff}
+.ky-sec.guess{background:#faf6ee;border:1.5px dashed #9a8d7a}
+.ky-sec.guess h4{border:1px dashed #7a6e5f;color:#5d5346}
+.ky-sec ul{margin:2px 0;padding-left:18px}
+.ky-sec li{margin:2px 0}
+.ky-ref{font-size:11px;color:var(--muted);white-space:nowrap}
+.ky-month-works{list-style:none;padding:0;margin:6px 0}
+.ky-month-works li{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.6;cursor:pointer}
+.ky-month-works li:hover{background:#fbf3e3}
+.ky-month-works i{width:12px;height:12px;border-radius:3px;flex:none;margin-top:5px}
+.ky-month-works small{color:var(--muted);display:block;font-size:11.5px}
+.ky-key{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;margin:8px 0}
+.ky-key span{border-radius:11px;padding:1px 9px;background:#fffdf8}
+.k-fact{border:1.5px solid #2b241c;color:#2b241c}
+.k-guess{border:1.5px dashed #7a6e5f;color:#5d5346}
+.ky-h3{font-size:13.5px;margin:14px 0 6px}
+.ky-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}
+.ky-tools button{font:inherit;font-size:12px;line-height:1.3;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 6px 5px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.ky-tools button svg{width:34px;height:34px}
+.ky-tools button[aria-pressed=true],.ky-works button[aria-pressed=true]{background:#2b241c;color:#fff;border-color:#2b241c}
+.ky-works{display:flex;flex-wrap:wrap;gap:5px}
+.ky-works button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:4px 10px 4px 8px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.ky-works button i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ky-chipline{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+.ky-chipline button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:2px 9px 2px 4px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:var(--ink)}
+.ky-chipline button svg{width:22px;height:22px}
+.ky-chipline button i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-left:4px}
+.ky-note{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 6px}
+.ky-plants{border-collapse:collapse;width:100%;font-size:12.5px}
+.ky-plants th,.ky-plants td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.ky-plants th{font-weight:600;white-space:nowrap}
+.ky-plants td.m{white-space:nowrap;color:var(--muted)}
+.sc-links{margin:12px 0 6px}
+.sc-links .j-go{margin:4px 4px 0 0}
+
+@media(max-width:820px){
+  .ky-stage{align-items:flex-start;padding-top:6px}
+  .ky-ring{width:auto}
+  .j-panel{max-height:44dvh}
+}

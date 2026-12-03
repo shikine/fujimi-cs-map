@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>道具で読む 曽利のムラの一年</title>
+<meta name="description" content="曽利遺跡から出た石器と土器、土器の中に残っていた木の実から、縄文時代中期のくらしの一年を季節の輪に並べる。出土したものと推定を分けて示す">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="stylesheet" href="jomon.css">
+<link rel="stylesheet" href="site3d.css">
+<link rel="stylesheet" href="koyomi.css">
+</head>
+<body>
+<header class="j-head">
+  <a class="j-back" href="jomon.html" aria-label="縄文の集落の地図へ戻る">← 縄文の地図</a>
+  <div class="j-title"><h1>道具で読む 曽利のムラの一年</h1><p>出土した道具と木の実を、季節の輪に並べる</p></div>
+</header>
+<main class="j-main">
+  <div class="s3-stage ky-stage" id="stage">
+    <svg id="ring" class="ky-ring" viewBox="0 0 600 600" role="img" aria-label="一年の季節の輪。月を押すとその月のしごと、色の帯を押すとそのしごとの説明が出ます"></svg>
+  </div>
+  <section class="j-panel" id="panel" aria-label="説明">
+    <div class="s3-grip" aria-hidden="true"></div>
+    <div class="ky-detail" id="detail" aria-live="polite"></div>
+    <p class="ky-key"><span class="k-fact">調査結果（報告書にあること）</span><span class="k-guess">推定</span></p>
+    <h3 class="ky-h3">道具から見る</h3>
+    <div class="ky-tools" id="tools"></div>
+    <h3 class="ky-h3">しごとから見る</h3>
+    <div class="ky-works" id="works"></div>
+    <h3 class="ky-h3">土器の中に残っていた木の実</h3>
+    <p class="ky-note">106号住居址（中期中葉）の床に据えられていた有孔鍔付土器の中の土を洗って見つかったもの（曽利 2025）。実る時期は、このあたりでのおおよその目安です。</p>
+    <table class="ky-plants" id="plants"></table>
+    <p class="sc-links"><a class="j-go" href="site3d.html?site=sori">ムラを3Dで眺める</a> <a class="j-go" href="section.html?site=sori">輪切りで見る</a> <a class="j-go" href="sumika.html?site=sori">どこに住む？ゲーム</a></p>
+    <details class="j-about">
+      <summary>どこまでが調査結果で、どこからが推定か</summary>
+      <h3>調査結果にもとづくもの</h3>
+      <ul>
+        <li><b>出土した道具</b>：曽利遺跡の第10〜12次調査（2021〜2023年度）で出た石器と土器の名前・出た場所・特徴（富士見町教育委員会 2025）。道具の名前は報告書の呼び方に合わせています。</li>
+        <li><b>使い方の手がかり</b>：曽利の報告書の自然科学分析（土器の中の種実、土器についた炭化物の同位体・脂質の分析、年代測定）と、同じ八ヶ岳南麓の唐渡宮の報告書（富士見町教育委員会 1988）にある使った跡の観察（石鍬の刃の土擦れ、磨り石と石うすの合い方、深鉢の煤とお焦げ）。</li>
+      </ul>
+      <h3>推定</h3>
+      <ul>
+        <li><b>季節の割り当て</b>は、木の実が実る時期や、道具の使い方から考えたこのページの推定です。報告書に「何月に使った」と書かれているわけではありません。</li>
+        <li><b>使い方</b>も、名前や形・使った跡からの推定です。とくに「石鍬」「石庖丁」は、八ヶ岳南麓で作物が育てられていたとみる立場からの呼び名で、一般には打製石斧・横刃形石器と呼ばれ、根を掘る道具などとみる考え方もあります。</li>
+        <li>有溝石錘は後期とみられる遺構から出たもので、ほかの道具（おもに中期）と時期が少し違います。</li>
+        <li>かご・網・弓・木の器など、土に残りにくい道具は入っていません。</li>
+      </ul>
+      <h3>出典</h3>
+      <ul>
+        <li><a href="https://sitereports.nabunken.go.jp/ja/143005" target="_blank" rel="noopener">富士見町教育委員会（2025）曽利遺跡 範囲内容確認のための第10次～第12次発掘調査報告書および総括報告書</a></li>
+        <li><a href="https://sitereports.nabunken.go.jp/ja/338" target="_blank" rel="noopener">富士見町教育委員会（1988）唐渡宮</a></li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script src="koyomi.js"></script>
+</body>
+</html>
