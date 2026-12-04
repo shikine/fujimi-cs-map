@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>縄文のムラと今の土地</title>
+<meta name="description" content="富士見町の地価公示・地価調査の地点と縄文時代の遺跡を重ね、5000年前のムラと同じ条件（平ら・沢に近い・沢より少し高い・冬に日が当たる）で今の土地を見る">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="stylesheet" href="assets/leaflet.css">
+<link rel="stylesheet" href="jomon.css">
+<link rel="stylesheet" href="tochi.css">
+</head>
+<body>
+<header class="j-head">
+  <a class="j-back" href="jomon.html" aria-label="縄文の集落の地図へ戻る">← 縄文の地図</a>
+  <div class="j-title"><h1>縄文のムラと今の土地</h1><p>地価の地点と遺跡を重ね、5000年前の目で今の土地を見る</p></div>
+</header>
+<main class="j-main">
+  <div id="map" aria-label="縄文の遺跡と地価の地点の地図。地図を押すと、その場所の条件が出ます"></div>
+  <section class="j-panel" id="panel" aria-label="説明">
+    <div class="j-grip" aria-hidden="true"></div>
+    <div id="here" class="t-here" hidden></div>
+    <div id="intro">
+      <h2 class="t-lead">5000年前も、人はこの台地を選んで暮らしていた</h2>
+      <p class="t-text">富士見町には縄文時代の遺跡が162か所あります。オレンジの土地は、曽利遺跡の竪穴住居76軒が建っていた場所と同じ<b>4つの条件</b>がそろうところです。</p>
+      <ul class="t-rules" id="rules"></ul>
+      <div class="j-stats t-stats" id="stats"></div>
+      <p class="t-text t-small" id="stats-note"></p>
+      <div class="j-legend-inline t-legend-inline" id="legend-inline"></div>
+      <p class="t-tap">地図のどこかを押すと、<b>その場所を縄文の目で</b>見られます（家を探している土地でも）。</p>
+    </div>
+    <h3 class="t-h3">地価の地点（2026年）</h3>
+    <p class="t-small t-muted">国が毎年調べる「標準的な土地の値段」の地点です。富士見町に7か所、隣の原村の1か所も載せています。</p>
+    <ul class="t-points" id="points"></ul>
+    <section class="t-law">
+      <h3>遺跡の近くで家を建てるとき</h3>
+      <p>遺跡の範囲（周知の埋蔵文化財包蔵地）で土を掘る工事（家の基礎・造成など）をするときは、工事を始める60日前までに届出が必要です（文化財保護法第93条）。範囲は地図の点よりも広いことがあるので、土地を決める前に富士見町教育委員会へ確かめるのが確実です。</p>
+    </section>
+    <p class="sc-links t-links"><a class="j-go" href="sumika.html?site=sori">縄文人なら、どこに住む？（ゲーム）</a> <a class="j-go" href="jomon.html">縄文の集落を時期で見る</a></p>
+    <details class="j-about">
+      <summary>どこまでが調査結果で、どこからが計算・推定か</summary>
+      <div id="about"></div>
+    </details>
+  </section>
+</main>
+<script src="assets/leaflet.js"></script>
+<script src="lidar-tiles.js"></script>
+<script src="tochi-data.js"></script>
+<script src="tochi.js"></script>
+</body>
+</html>

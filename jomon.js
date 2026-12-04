@@ -205,7 +205,7 @@
       <div class="j-sori-legend">${rows}</div>
       <p>中期初頭は環状集落で、中央広場は今の井戸尻考古館の北側の芝地とみられます。時期が下るにつれて集落の中心は南へ移り（図から測ると、後葉の住居の中心は初頭〜中葉より30〜40m南）、中期後葉（曽利期）の集落は考古館の南側にも広がります。遺跡の南半分は未調査です（${cites([SORI.ref])}）。</p>
       <p class="j-cite">2021〜23年の調査で、曽利遺跡の範囲は北側（それまで大花遺跡とされた範囲の一部）まで広がることが分かりました。色の面の範囲（町の分布図、2024年）はそれ以前のものなので、住居の円がその北側にはみ出して見えます。</p>
-      <button type="button" id="sori-go" class="j-go">曽利のムラを見る</button> <a class="j-go" href="site3d.html?site=sori">3Dで眺める（住居を再現）</a> <a class="j-go" href="section.html?site=sori">輪切りで見る（断面図）</a> <a class="j-go" href="sumika.html?site=sori">どこに住む？ゲーム</a> <a class="j-go" href="koyomi.html">道具で読む一年</a>`;
+      <button type="button" id="sori-go" class="j-go">曽利のムラを見る</button> <a class="j-go" href="site3d.html?site=sori">3Dで眺める（住居を再現）</a> <a class="j-go" href="section.html?site=sori">輪切りで見る（断面図）</a> <a class="j-go" href="sumika.html?site=sori">どこに住む？ゲーム</a> <a class="j-go" href="koyomi.html">道具で読む一年</a> <a class="j-go" href="tochi.html">今の土地と比べる（地価）</a>`;
     el('sori-go').onclick = () => {
       if (narrow.matches) el('panel').classList.remove('open');
       // Circles have no bounds until they are on the map, so use their centres.
